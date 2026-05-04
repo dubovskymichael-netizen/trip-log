@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Trip Log Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e8edf3 100%);
+    min-height: 100vh;
+    color: #2c3e50;
+  }
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    color: #1b2631;
+    letter-spacing: -0.3px;
+  }
+  .subtitle {
+    color: #6b7785;
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e3e7ec;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 14px;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num {
+    background: #2c3e50;
+    color: #fff;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .drop-zone {
+    border: 2px dashed #c4cdd6;
+    border-radius: 10px;
+    padding: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fafbfc;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #2c3e50;
+    background: #f0f4f8;
+  }
+  .drop-zone-text {
+    color: #6b7785;
+    font-size: 14px;
+  }
+  .drop-zone-text strong {
+    color: #2c3e50;
+  }
+  .file-input {
+    display: none;
+  }
+  .file-info {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #ecf3fb;
+    border-left: 3px solid #2980b9;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #1b4f72;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d8e0;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #2c3e50;
+    background: #fff;
+    font-family: inherit;
+  }
+  select:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: #2c3e50;
+    box-shadow: 0 0 0 3px rgba(44,62,80,0.1);
+  }
+  select:disabled {
+    background: #f5f7fa;
+    color: #aab2bb;
+    cursor: not-allowed;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid #d1d8e0;
+    border-radius: 8px;
+    background: #fafbfc;
+    min-height: 44px;
+    align-items: flex-start;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #2c3e50;
+    color: #fff;
+    padding: 4px 8px 4px 10px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .chip-x {
+    background: rgba(255,255,255,0.25);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+  }
+  .chip-x:hover { background: rgba(255,255,255,0.4); }
+  .chip-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    flex: 1;
+    min-width: 140px;
+    padding: 4px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #2c3e50;
+  }
+  .hint {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #8a949f;
+  }
+  .btn {
+    background: #2c3e50;
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover:not(:disabled) {
+    background: #1b2631;
+    transform: translateY(-1px);
+  }
+  .btn:disabled {
+    background: #c4cdd6;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: #fff;
+    color: #2c3e50;
+    border: 1px solid #d1d8e0;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #f5f7fa;
+    transform: none;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .status {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .status.info { background: #ecf3fb; color: #1b4f72; }
+  .status.success { background: #e8f5ec; color: #1d6638; }
+  .status.error { background: #fdecea; color: #922b21; }
+  .summary {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #f5f7fa;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #4a5662;
+    line-height: 1.6;
+  }
+  .summary b { color: #2c3e50; }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset {
+    background: #f5f7fa;
+    border: 1px solid #d1d8e0;
+    border-radius: 14px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #4a5662;
+  }
+  .preset:hover { background: #e8edf3; }
+  .footer {
+    margin-top: 24px;
+    text-align: center;
+    color: #aab2bb;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Trip Log Generator</h1>
+    <p class="subtitle">Upload a .zip of daily schedule .xlsx files, choose a driver, exclude any cities, and download a formatted PDF trip log.</p>
+
+    <div class="card">
+      <h2><span class="step-num">1</span> Upload schedule archive</h2>
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-zone-text">
+          <strong>Click to choose</strong> or drag &amp; drop a <strong>.zip</strong> file here<br/>
+          <span style="font-size:12px;color:#8a949f">Should contain daily .xlsx schedule files</span>
+        </div>
+        <input type="file" id="fileInput" class="file-input" accept=".zip" />
+      </div>
+      <div id="fileInfo" style="display:none"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">2</span> Select driver</h2>
+      <select id="driverSelect" disabled>
+        <option value="">— Upload a zip first —</option>
+      </select>
+      <div class="hint" id="driverHint">Drivers will be listed once schedules are loaded.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">3</span> Exclude cities (optional)</h2>
+      <div class="preset-row">
+        <button class="preset" id="loadDefaults" type="button">Load default Boston-area exclusions</button>
+        <button class="preset" id="clearCities" type="button">Clear all</button>
+      </div>
+      <div class="chips" id="chipsBox">
+        <input type="text" class="chip-input" id="chipInput" placeholder="Type a city and press Enter" />
+      </div>
+      <div class="hint">Trips with a pickup OR drop-off in any listed city will be removed.</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="generateBtn" disabled>Generate Trip Log PDF</button>
+      <button class="btn btn-secondary" id="resetBtn">Reset</button>
+    </div>
+
+    <div id="statusBox"></div>
+    <div id="summaryBox"></div>
+
+    <div class="footer">All processing happens locally in your browser. No data leaves your machine.</div>
+  </div>
+
+<script>
+(() => {
+  const DEFAULT_CITIES = [
+    "Boston","Roxbury","Dedham","Newton","Dorchester","Charlestown",
+    "East Boston","Milton","West Roxbury","Needham","Waltham",
+    "Brookline","Brighton","Allston"
+  ];
+
+  const els = {
+    dropZone: document.getElementById('dropZone'),
+    fileInput: document.getElementById('fileInput'),
+    fileInfo: document.getElementById('fileInfo'),
+    driverSelect: document.getElementById('driverSelect'),
+    driverHint: document.getElementById('driverHint'),
+    chipsBox: document.getElementById('chipsBox'),
+    chipInput: document.getElementById('chipInput'),
+    loadDefaults: document.getElementById('loadDefaults'),
+    clearCities: document.getElementById('clearCities'),
+    generateBtn: document.getElementById('generateBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    statusBox: document.getElementById('statusBox'),
+    summaryBox: document.getElementById('summaryBox'),
+  };
+
+  let allTrips = [];   // {date, driver, client, phone, pu_raw, appt_raw, pu, appt, pu_sort, pu_addr, pu_city, drop_addr, drop_city, escort, source}
+  let drivers = [];
+  let excludedCities = new Set();
+
+  // ---------- helpers ----------
+  function showStatus(msg, type='info') {
+    els.statusBox.innerHTML = `<div class="status ${type}">${msg}</div>`;
+  }
+  function clearStatus() { els.statusBox.innerHTML = ''; }
+
+  function fmtPhone(p) {
+    if (p == null || p === '') return '';
+    const d = String(p).replace(/\D/g,'');
+    if (d.length === 10) return `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;
+    if (d.length === 9) return `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;
+    return String(p);
+  }
+  function fmtTime(s) {
+    if (!s) return '';
+    s = String(s).trim().toUpperCase();
+    if (s.length >= 4 && (s.endsWith('A') || s.endsWith('P'))) {
+      let digits = s.slice(0, -1).trim();
+      const ampm = s.endsWith('A') ? 'AM' : 'PM';
+      if (digits.length === 3) digits = '0' + digits;
+      if (digits.length === 4 && /^\d+$/.test(digits)) {
+        return `${digits.slice(0,2)}:${digits.slice(2)} ${ampm}`;
+      }
+    }
+    return s;
+  }
+  function timeSort(s) {
+    if (!s) return [99, 99];
+    s = String(s).trim().toUpperCase();
+    const ampm = s.slice(-1);
+    let digits = s.slice(0, -1).trim();
+    if (!/^\d+$/.test(digits)) return [99, 99];
+    if (digits.length === 3) digits = '0' + digits;
+    let hh = parseInt(digits.slice(0,2), 10);
+    const mm = parseInt(digits.slice(2,4), 10);
+    if (ampm === 'P' && hh !== 12) hh += 12;
+    if (ampm === 'A' && hh === 12) hh = 0;
+    return [hh, mm];
+  }
+  function cleanAddr(a) {
+    if (a == null) return '';
+    const s = String(a).trim();
+    let parts = s.split(',').map(p => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const num = parts[0];
+      let rest = parts.slice(1);
+      let zip = '';
+      if (rest.length && /^\d{5}$/.test(rest[rest.length-1])) {
+        zip = rest.pop();
+      }
+      const street = rest.join(' ');
+      return zip ? `${num} ${street}, ${zip}` : `${num} ${street}`;
+    }
+    return s;
+  }
+  function excelDateToJs(v) {
+    if (v instanceof Date) return v;
+    if (typeof v === 'number') {
+      // Excel serial date (with 1900 leap year bug)
+      const ms = (v - 25569) * 86400 * 1000;
+      return new Date(ms);
+    }
+    if (typeof v === 'string') {
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    return null;
+  }
+  function fmtDateLong(d) {
+    if (!d) return 'Unknown Date';
+    const opts = { weekday:'long', year:'numeric', month:'long', day:'2-digit' };
+    return d.toLocaleDateString('en-US', opts);
+  }
+
+  // ---------- chips (excluded cities) ----------
+  function renderChips() {
+    [...els.chipsBox.querySelectorAll('.chip')].forEach(c => c.remove());
+    const sorted = [...excludedCities].sort();
+    sorted.forEach(city => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = `${city} <button class="chip-x" type="button" aria-label="remove">×</button>`;
+      chip.querySelector('.chip-x').addEventListener('click', () => {
+        excludedCities.delete(city);
+        renderChips();
+      });
+      els.chipsBox.insertBefore(chip, els.chipInput);
+    });
+  }
+  function addCity(name) {
+    const c = name.trim();
+    if (!c) return;
+    excludedCities.add(c);
+    renderChips();
+  }
+
+  els.chipInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addCity(els.chipInput.value);
+      els.chipInput.value = '';
+    } else if (e.key === 'Backspace' && !els.chipInput.value) {
+      const arr = [...excludedCities];
+      if (arr.length) {
+        excludedCities.delete(arr[arr.length-1]);
+        renderChips();
+      }
+    }
+  });
+  els.loadDefaults.addEventListener('click', () => {
+    DEFAULT_CITIES.forEach(c => excludedCities.add(c));
+    renderChips();
+  });
+  els.clearCities.addEventListener('click', () => {
+    excludedCities.clear();
+    renderChips();
+  });
+
+  // pre-load defaults so the user's familiar list is there from the start
+  DEFAULT_CITIES.forEach(c => excludedCities.add(c));
+  renderChips();
+
+  // ---------- file handling ----------
+  els.dropZone.addEventListener('click', () => els.fileInput.click());
+  els.dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    els.dropZone.classList.add('dragover');
+  });
+  els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('dragover'));
+  els.dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    els.dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  els.fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  async function handleFile(file) {
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      showStatus('Please upload a .zip file.', 'error');
+      return;
+    }
+    els.fileInfo.style.display = 'block';
+    els.fileInfo.innerHTML = `<div class="file-info">📦 <b>${file.name}</b> — ${(file.size/1024).toFixed(1)} KB</div>`;
+    showStatus('Reading archive…', 'info');
+
+    try {
+      const buf = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buf);
+      const xlsxEntries = [];
+      zip.forEach((path, entry) => {
+        if (entry.dir) return;
+        if (path.includes('__MACOSX')) return;
+        if (path.toLowerCase().endsWith('.xlsx')) xlsxEntries.push(entry);
+      });
+      if (!xlsxEntries.length) {
+        showStatus('No .xlsx files found inside the archive.', 'error');
+        return;
+      }
+      showStatus(`Parsing ${xlsxEntries.length} schedule files…`, 'info');
+      allTrips = [];
+      for (const entry of xlsxEntries) {
+        const ab = await entry.async('arraybuffer');
+        parseWorkbook(ab, entry.name);
+      }
+      // collect drivers
+      const drvSet = new Set();
+      allTrips.forEach(t => { if (t.driver) drvSet.add(t.driver); });
+      drivers = [...drvSet].sort();
+      els.driverSelect.innerHTML = '<option value="">— choose driver —</option>' +
+        drivers.map(d => `<option value="${d}">${d} (${allTrips.filter(t=>t.driver===d).length} trips)</option>`).join('');
+      els.driverSelect.disabled = false;
+      els.driverHint.textContent = `Loaded ${allTrips.length.toLocaleString()} trips across ${drivers.length} drivers and ${xlsxEntries.length} files.`;
+      showStatus(`Loaded ${allTrips.length.toLocaleString()} trips. Pick a driver to continue.`, 'success');
+      updateGenerateBtn();
+    } catch (err) {
+      console.error(err);
+      showStatus('Failed to read archive: ' + err.message, 'error');
+    }
+  }
+
+  function parseWorkbook(arrayBuffer, sourceName) {
+    const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+    for (const sn of wb.SheetNames) {
+      const ws = wb.Sheets[sn];
+      // Date is in J1
+      let dateObj = null;
+      const dCell = ws['J1'];
+      if (dCell) dateObj = excelDateToJs(dCell.v);
+      // Read rows from row 3 onward (1-indexed -> sheet_to_json range:2 means 0-indexed start at row 2)
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, range: 2, raw: true, defval: null });
+      for (const row of rows) {
+        const [num, driver, client, phone, pu, appt, pu_addr, pu_city, drop_addr, drop_city, escort] = row;
+        if (driver == null || String(driver).trim() === '') continue;
+        allTrips.push({
+          date: dateObj,
+          dateKey: dateObj ? dateObj.toISOString().slice(0,10) : 'zzzz',
+          driver: String(driver).trim(),
+          client: String(client || '').trim(),
+          phone: fmtPhone(phone),
+          pu_raw: pu,
+          pu: fmtTime(pu),
+          appt: fmtTime(appt),
+          pu_sort: timeSort(pu),
+          pu_addr: cleanAddr(pu_addr),
+          pu_city: String(pu_city || '').trim(),
+          drop_addr: cleanAddr(drop_addr),
+          drop_city: String(drop_city || '').trim(),
+          escort: ['1','1.0','true','y','yes'].includes(String(escort).trim().toLowerCase()) ? 'Yes' : '',
+          source: sourceName,
+        });
+      }
+    }
+  }
+
+  // ---------- driver / generate ----------
+  els.driverSelect.addEventListener('change', updateGenerateBtn);
+  function updateGenerateBtn() {
+    els.generateBtn.disabled = !(els.driverSelect.value && allTrips.length);
+  }
+  els.resetBtn.addEventListener('click', () => {
+    allTrips = []; drivers = [];
+    els.driverSelect.innerHTML = '<option value="">— Upload a zip first —</option>';
+    els.driverSelect.disabled = true;
+    els.driverHint.textContent = 'Drivers will be listed once schedules are loaded.';
+    els.fileInput.value = '';
+    els.fileInfo.style.display = 'none';
+    els.fileInfo.innerHTML = '';
+    excludedCities.clear();
+    DEFAULT_CITIES.forEach(c => excludedCities.add(c));
+    renderChips();
+    clearStatus();
+    els.summaryBox.innerHTML = '';
+    updateGenerateBtn();
+  });
+
+  els.generateBtn.addEventListener('click', () => {
+    const driver = els.driverSelect.value;
+    if (!driver) return;
+    const exSet = new Set([...excludedCities].map(c => c.trim().toUpperCase()).filter(Boolean));
+    const exVariants = new Set(exSet);
+    if (exSet.has('EAST BOSTON')) { exVariants.add('E BOSTON'); exVariants.add('E. BOSTON'); }
+    if (exSet.has('WEST ROXBURY')) { exVariants.add('W ROXBURY'); exVariants.add('W. ROXBURY'); }
+
+    const filtered = allTrips
+      .filter(t => t.driver === driver)
+      .filter(t => !exVariants.has((t.pu_city||'').toUpperCase()) && !exVariants.has((t.drop_city||'').toUpperCase()));
+
+    filtered.sort((a,b) => {
+      const da = a.date ? a.date.getTime() : 8.64e15;
+      const db = b.date ? b.date.getTime() : 8.64e15;
+      if (da !== db) return da - db;
+      return (a.pu_sort[0]-b.pu_sort[0]) || (a.pu_sort[1]-b.pu_sort[1]);
+    });
+
+    if (!filtered.length) {
+      showStatus(`No trips for ${driver} after applying city exclusions.`, 'error');
+      return;
+    }
+
+    const removed = allTrips.filter(t => t.driver === driver).length - filtered.length;
+    buildPdf(driver, filtered, removed);
+  });
+
+  // ---------- PDF generation (matches existing layout) ----------
+  function buildPdf(driver, trips, removed) {
+    showStatus('Generating PDF…', 'info');
+    setTimeout(() => {
+      try {
+        const { jsPDF } = window.jspdf;
+        // Landscape Legal: 14 x 8.5 inches => 1008 x 612 pt
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'legal' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const margin = 0.4 * 72;
+
+        // Title
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.setTextColor(27, 38, 49);
+        doc.text(`Trip Log — Driver: ${driver}`, pageW/2, margin + 14, { align: 'center' });
+
+        // Subtitle
+        const dates = trips.map(t => t.date).filter(Boolean).sort((a,b)=>a-b);
+        const first = dates[0], last = dates[dates.length-1];
+        const subParts = [
+          `Total trips: ${trips.length}`,
+          first && last ? `Date range: ${first.toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})} to ${last.toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})}` : null,
+          'Sorted chronologically (oldest to newest)'
+        ].filter(Boolean);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(120, 120, 120);
+        doc.text(subParts.join('  |  '), pageW/2, margin + 30, { align: 'center' });
+
+        // Column setup (matches Python script widths in inches * 72 pt)
+        const headers = ["#","Client Name","Phone","P/U Time","Appt Time","P/U Address","P/U City","Drop Address","Drop City","Escort"];
+        const widths = [0.40,1.55,0.95,0.75,0.75,2.40,1.00,2.40,1.00,0.55].map(v=>v*72);
+        const tableWidth = widths.reduce((a,b)=>a+b,0);
+
+        // Group by date
+        const groups = [];
+        let curDate = '__none__', curList = [];
+        for (const t of trips) {
+          const key = t.date ? t.date.toISOString().slice(0,10) : 'no-date';
+          if (key !== curDate) {
+            if (curList.length) groups.push({date: curList[0].date, trips: curList});
+            curDate = key; curList = [];
+          }
+          curList.push(t);
+        }
+        if (curList.length) groups.push({date: curList[0].date, trips: curList});
+
+        let cursorY = margin + 50;
+
+        const drawDateBand = (date) => {
+          const text = fmtDateLong(date);
+          const h = 22;
+          doc.setFillColor(44, 62, 80);
+          doc.rect(margin, cursorY, tableWidth, h, 'F');
+          doc.setDrawColor(27, 38, 49);
+          doc.setLineWidth(0.25);
+          doc.rect(margin, cursorY, tableWidth, h, 'S');
+          doc.setFont('helvetica','bold');
+          doc.setFontSize(11);
+          doc.setTextColor(255,255,255);
+          doc.text(text, margin + 8, cursorY + 14);
+          cursorY += h;
+        };
+
+        const drawPageFooter = () => {
+          const total = doc.internal.getNumberOfPages();
+          for (let i=1; i<=total; i++) {
+            doc.setPage(i);
+            doc.setFont('helvetica','normal');
+            doc.setFontSize(8);
+            doc.setTextColor(150,150,150);
+            doc.text(`Driver: ${driver}  |  Page ${i} of ${total}`, pageW - margin, pageH - 12, { align: 'right' });
+          }
+        };
+
+        const ensureRoom = (needed) => {
+          if (cursorY + needed > pageH - margin - 14) {
+            doc.addPage();
+            cursorY = margin;
+          }
+        };
+
+        groups.forEach((g, gi) => {
+          // ensure date band fits with at least one row
+          ensureRoom(22 + 18 + 16); // band + header + ~1 row
+          drawDateBand(g.date);
+
+          const body = g.trips.map((t, i) => [
+            String(i+1),
+            t.client,
+            t.phone,
+            t.pu,
+            t.appt,
+            t.pu_addr,
+            t.pu_city,
+            t.drop_addr,
+            t.drop_city,
+            t.escort,
+          ]);
+
+          doc.autoTable({
+            startY: cursorY,
+            margin: { left: margin, right: margin, top: margin, bottom: margin + 14 },
+            head: [headers],
+            body: body,
+            theme: 'grid',
+            tableWidth: tableWidth,
+            styles: {
+              font: 'helvetica',
+              fontSize: 7.5,
+              cellPadding: { top: 2, right: 3, bottom: 2, left: 3 },
+              lineColor: [189,195,199],
+              lineWidth: 0.25,
+              textColor: [44,62,80],
+              valign: 'middle',
+              overflow: 'linebreak',
+            },
+            headStyles: {
+              fillColor: [93,109,126],
+              textColor: 255,
+              fontStyle: 'bold',
+              halign: 'center',
+              fontSize: 8,
+            },
+            bodyStyles: { fillColor: [255,255,255] },
+            alternateRowStyles: { fillColor: [244,246,247] },
+            columnStyles: {
+              0: { halign: 'center', cellWidth: widths[0] },
+              1: { cellWidth: widths[1] },
+              2: { cellWidth: widths[2] },
+              3: { cellWidth: widths[3] },
+              4: { cellWidth: widths[4] },
+              5: { cellWidth: widths[5] },
+              6: { cellWidth: widths[6] },
+              7: { cellWidth: widths[7] },
+              8: { cellWidth: widths[8] },
+              9: { cellWidth: widths[9] },
+            },
+            didDrawPage: (data) => {
+              // when autotable starts a new page, reset cursorY for any subsequent groups
+            },
+          });
+
+          cursorY = doc.lastAutoTable.finalY;
+
+          // 2-row separator before next group
+          if (gi < groups.length - 1) {
+            cursorY += 24;
+          }
+        });
+
+        drawPageFooter();
+        const safeName = driver.replace(/[^\w-]+/g,'_');
+        doc.save(`Trip_Log_${safeName}.pdf`);
+
+        const summaryHtml = `
+          <div class="summary">
+            <b>${trips.length}</b> trips for <b>${driver}</b> exported.<br/>
+            ${removed > 0 ? `<b>${removed}</b> trip(s) excluded due to city filter.<br/>` : ''}
+            Date range: <b>${first?.toLocaleDateString()}</b> – <b>${last?.toLocaleDateString()}</b>
+          </div>`;
+        els.summaryBox.innerHTML = summaryHtml;
+        showStatus(`✓ Trip_Log_${safeName}.pdf downloaded.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showStatus('PDF generation failed: ' + err.message, 'error');
+      }
+    }, 30);
+  }
+})();
+</script>
+</body>
+</html>
